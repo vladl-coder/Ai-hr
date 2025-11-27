@@ -1,0 +1,2311 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💬 TechInterview AI - Улучшенное собеседование</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --primary-light: #3b82f6;
+            --secondary: #64748b;
+            --accent: #06d6a0;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --danger: #dc2626;
+            --background: #0f172a;
+            --surface: #1e293b;
+            --surface-light: #334155;
+            --border: #475569;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+            --radius: 8px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            line-height: 1.6;
+        }
+
+        .app-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 70px 1fr;
+            height: 100vh;
+            gap: 0;
+            position: relative;
+        }
+
+        /* Header */
+        .header {
+            grid-column: 1 / -1;
+            background: var(--surface);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            border-bottom: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            z-index: 10;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.2em;
+        }
+
+        .logo-icon {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            padding: 6px;
+            border-radius: 8px;
+            font-size: 1.1em;
+        }
+
+        .status {
+            font-size: 0.9em;
+            color: var(--text-secondary);
+        }
+
+        .status.online {
+            color: var(--accent);
+        }
+
+        .status.offline {
+            color: var(--error);
+        }
+
+        /* Security Status */
+        .security-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8em;
+            margin-left: 15px;
+            padding: 4px 8px;
+            border-radius: var(--radius);
+            background: var(--surface-light);
+        }
+
+        .security-status.safe {
+            color: var(--accent);
+            border: 1px solid var(--accent);
+        }
+
+        .security-status.warning {
+            color: var(--warning);
+            border: 1px solid var(--warning);
+        }
+
+        .security-status.danger {
+            color: var(--error);
+            border: 1px solid var(--error);
+        }
+
+        /* Panels */
+        .panel {
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ide-panel {
+            width: 100%;
+            border-right: 1px solid var(--border);
+        }
+
+        .chat-panel {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* IDE Container */
+        .ide-container {
+            background: var(--surface);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .editor-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface-light);
+            font-weight: 600;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        .progress-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .progress-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.75em;
+            color: var(--text-secondary);
+        }
+
+        .progress-bar {
+            width: 100px;
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--primary));
+            transition: width 0.3s ease;
+        }
+
+        .task-button {
+            background: var(--surface);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 4px 8px;
+            font-size: 0.7em;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .task-button:hover {
+            background: var(--surface-light);
+            color: var(--text-primary);
+        }
+
+        #editor {
+            flex: 1;
+            border: none;
+        }
+
+        /* Security Warning Overlay */
+        .security-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(239, 68, 68, 0.1);
+            border: 2px solid var(--error);
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            animation: securityPulse 2s infinite;
+        }
+
+        @keyframes securityPulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.7; }
+        }
+
+        .security-warning {
+            background: var(--surface);
+            padding: 20px;
+            border-radius: var(--radius);
+            border: 2px solid var(--error);
+            text-align: center;
+            max-width: 400px;
+        }
+
+        .security-warning h3 {
+            color: var(--error);
+            margin-bottom: 10px;
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            padding: 12px 16px;
+            border-radius: var(--radius);
+            background: var(--surface);
+            border-left: 4px solid;
+            box-shadow: var(--shadow);
+            animation: toastSlide 0.3s ease-out;
+            max-width: 300px;
+        }
+
+        .toast.warning {
+            border-left-color: var(--warning);
+            background: linear-gradient(135deg, var(--surface), #422006);
+        }
+
+        .toast.error {
+            border-left-color: var(--error);
+            background: linear-gradient(135deg, var(--surface), #450a0a);
+        }
+
+        .toast.info {
+            border-left-color: var(--primary);
+            background: linear-gradient(135deg, var(--surface), #172554);
+        }
+
+        @keyframes toastSlide {
+            from {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* Task Display */
+        .task-display {
+            position: absolute;
+            top: 70px;
+            right: 50%;
+            transform: translateX(50%);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 15px;
+            box-shadow: var(--shadow);
+            z-index: 5;
+            transition: var(--transition);
+            transform: translateX(50%) translateY(-10px);
+            opacity: 0;
+            pointer-events: none;
+            width: 400px;
+            max-width: 90vw;
+             z-index: 10;
+        }
+
+        .task-display.active {
+            transform: translateX(50%) translateY(0);
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .task-title {
+            font-weight: 700;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            color: var(--accent);
+        }
+
+        .task-description {
+            margin-bottom: 10px;
+            line-height: 1.5;
+        }
+
+        .task-example {
+            background: var(--surface-light);
+            padding: 10px;
+            border-radius: var(--radius);
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        /* Analysis Container (Верхний чат) */
+        .analysis-container {
+            background: var(--surface);
+            display: flex;
+            flex-direction: column;
+            height: 40%;
+            min-height: 150px;
+            max-height: 70%;
+            border-bottom: 1px solid var(--border);
+            transition: var(--transition);
+        }
+
+        .analysis-container.hidden {
+            height: 0;
+            min-height: 0;
+            overflow: hidden;
+            border-bottom: none;
+        }
+
+        .analysis-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface-light);
+            font-weight: 700;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8em;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 20px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--border);
+            transition: var(--transition);
+            border-radius: 20px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 2px;
+            bottom: 2px;
+            background-color: white;
+            transition: var(--transition);
+            border-radius: 50%;
+        }
+
+        input:checked + .toggle-slider {
+            background-color: var(--accent);
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(20px);
+        }
+
+        .analysis-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* Chat Container (Нижний чат) */
+        .chat-container {
+            background: var(--surface);
+            display: flex;
+            flex-direction: column;
+            height: 60%;
+            min-height: 200px;
+            transition: var(--transition);
+        }
+
+        .chat-container.full-height {
+            height: 100%;
+        }
+
+        .chat-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface-light);
+            font-weight: 700;
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .message {
+            max-width: 90%;
+            padding: 10px 14px;
+            border-radius: var(--radius);
+            line-height: 1.4;
+            font-size: 0.85em;
+            animation: messageSlide 0.3s ease-out;
+        }
+
+        @keyframes messageSlide {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .user-message {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 4px;
+        }
+
+        .assistant-message {
+            background: var(--surface-light);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            margin-right: auto;
+            border-bottom-left-radius: 4px;
+        }
+
+        .system-message {
+            background: linear-gradient(135deg, var(--warning), #e6900a);
+            color: #000;
+            text-align: center;
+            margin: 0 auto;
+            font-weight: 600;
+            font-size: 0.8em;
+        }
+
+        .success-message {
+            background: linear-gradient(135deg, var(--accent), #05c293);
+            color: #000;
+            text-align: center;
+            margin: 0 auto;
+            font-weight: 600;
+        }
+
+        .error-message {
+            background: linear-gradient(135deg, var(--error), #dc2626);
+            color: white;
+            text-align: center;
+            margin: 0 auto;
+            font-weight: 600;
+        }
+
+        .info-message {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            color: white;
+            text-align: center;
+            margin: 0 auto;
+            font-weight: 600;
+            font-size: 0.8em;
+        }
+
+        .hint-message {
+            background: linear-gradient(135deg, #f59e0b, #e6900a);
+            color: #000;
+            border-left: 4px solid #d97706;
+            margin-right: auto;
+        }
+
+        .obvious-hint-message {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            border-left: 4px solid #b91c1c;
+            margin-right: auto;
+            font-weight: 600;
+        }
+
+        .security-message {
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+            color: white;
+            border-left: 4px solid #991b1b;
+            margin: 10px auto;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        /* Analysis Message Styles */
+        .analysis-message {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            border-left: 4px solid #1d4ed8;
+            margin-right: auto;
+            width: 95%;
+        }
+
+        .analysis-with-normal-hint {
+            background: linear-gradient(135deg, #f59e0b, #e6900a);
+            color: #000;
+            border-left: 4px solid #d97706;
+            margin-right: auto;
+            width: 95%;
+        }
+
+        .analysis-with-obvious-hint {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            border-left: 4px solid #b91c1c;
+            margin-right: auto;
+            width: 95%;
+        }
+
+        .checkpoint-info {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px;
+            border-radius: 4px;
+            margin: 5px 0;
+            font-size: 0.75em;
+        }
+
+        .checkpoint-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 3px 0;
+        }
+
+        .checkpoint-icon {
+            font-size: 0.9em;
+        }
+
+        .observer-message {
+            background: linear-gradient(135deg, #64748b, #475569);
+            color: white;
+            border-left: 4px solid #94a3b8;
+            margin: 5px auto;
+            font-size: 0.75em;
+            max-width: 95%;
+        }
+
+        .code-block {
+            background: var(--background);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 8px;
+            margin: 5px 0;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 0.8em;
+            overflow-x: auto;
+        }
+
+        /* Chat Controls */
+        .chat-controls {
+            padding: 15px;
+            border-top: 1px solid var(--border);
+            background: var(--surface-light);
+        }
+
+        .chat-input-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: var(--background);
+            color: var(--text-primary);
+            font-size: 0.85em;
+            resize: none;
+            min-height: 40px;
+            max-height: 100px;
+            font-family: inherit;
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .send-btn {
+            padding: 10px 16px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-size: 0.85em;
+            font-weight: 600;
+            transition: var(--transition);
+        }
+
+        .send-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(37, 99, 235, 0.3);
+        }
+
+        .send-btn:disabled {
+            background: var(--secondary);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .chat-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            padding: 8px 14px;
+            background: var(--surface);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-size: 0.75em;
+            transition: var(--transition);
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: 600;
+            position: relative;
+        }
+
+        .action-btn:hover {
+            background: var(--surface-light);
+            color: var(--text-primary);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .action-btn.primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            border: none;
+        }
+
+        .action-btn.success {
+            background: linear-gradient(135deg, var(--accent), #05c293);
+            color: #000;
+            border: none;
+        }
+
+        .action-btn.warning {
+            background: linear-gradient(135deg, var(--warning), #e6900a);
+            color: #000;
+            border: none;
+        }
+
+        .action-btn.danger {
+            background: linear-gradient(135deg, var(--danger), #b91c1c);
+            color: white;
+            border: none;
+        }
+
+        .action-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Красивые индикаторы попыток */
+        .hint-indicator {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-left: 8px;
+        }
+
+        .hint-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transition: var(--transition);
+        }
+
+        .hint-dot.active {
+            background: white;
+            transform: scale(1.2);
+        }
+
+        .hint-dot.used {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .hint-counter {
+            font-size: 0.7em;
+            color: var(--text-secondary);
+            margin-left: 5px;
+            font-weight: 600;
+        }
+
+        /* Scrollbars */
+        .analysis-messages::-webkit-scrollbar,
+        .messages-container::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .analysis-messages::-webkit-scrollbar-track,
+        .messages-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .analysis-messages::-webkit-scrollbar-thumb,
+        .messages-container::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 2px;
+        }
+
+        .analysis-messages::-webkit-scrollbar-thumb:hover,
+        .messages-container::-webkit-scrollbar-thumb:hover {
+            background: var(--primary);
+        }
+
+        /* Typing indicator */
+        .typing-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        .typing-dot {
+            width: 4px;
+            height: 4px;
+            background: var(--text-secondary);
+            border-radius: 50%;
+            animation: typingBounce 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        .save-indicator {
+            font-size: 0.7em;
+            color: var(--accent);
+            margin-left: 10px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .save-indicator.visible {
+            opacity: 1;
+        }
+
+        /* Modals */
+        .export-modal, .confirm-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .export-content, .confirm-content {
+            background: var(--surface);
+            padding: 20px;
+            border-radius: var(--radius);
+            max-width: 90%;
+            max-height: 90%;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+        }
+
+        .export-header, .confirm-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.2em;
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        .close-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .confirm-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .confirm-text {
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+
+        /* Responsive */
+        @media (max-width: 968px) {
+            .app-container {
+                grid-template-columns: 1fr;
+                grid-template-rows: 70px 1fr 300px 300px;
+            }
+
+            .ide-panel, .chat-panel {
+                width: 100%;
+            }
+
+            .ide-panel {
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+            }
+
+            .chat-actions {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">
+                <div class="logo-icon">💬</div>
+                <span>TechInterview AI - Улучшенное собеседование</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <div class="security-status safe" id="securityStatus">
+                    🔒 Безопасный режим
+                </div>
+                <div class="status" id="status">Проверка подключения...</div>
+            </div>
+        </div>
+
+        <!-- Toast Container -->
+        <div class="toast-container" id="toastContainer"></div>
+
+        <!-- Security Overlay -->
+        <div class="security-overlay" id="securityOverlay">
+            <div class="security-warning">
+                <h3>⚠️ Нарушение безопасности</h3>
+                <p>Обнаружена попытка вставить внешний контент</p>
+                <p style="font-size: 0.9em; margin-top: 10px; color: var(--text-secondary);">
+                    Копирование из внешних источников запрещено
+                </p>
+            </div>
+        </div>
+
+        <!-- Task Display -->
+        <div class="task-display" id="taskDisplay">
+            <div class="task-title" id="taskTitle">Задача собеседования</div>
+            <div class="task-description" id="taskDescription">Ожидание начала собеседования...</div>
+            <div class="task-example" id="taskExample"></div>
+        </div>
+
+        <!-- IDE Panel -->
+        <div class="panel ide-panel">
+            <div class="ide-container">
+                <div class="editor-header">
+                    <div style="display: flex; align-items: center;">
+                        <span>solution.py</span>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-info">
+                            <span>Прогресс:</span>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                            </div>
+                            <span id="progressText">0%</span>
+                            <span class="save-indicator" id="saveIndicator">💾</span>
+                        </div>
+                        <button class="task-button" id="taskButton" style="display: none;">📋 Задача</button>
+                    </div>
+                </div>
+                <div id="editor"></div>
+            </div>
+        </div>
+
+        <!-- Chat Panel -->
+        <div class="panel chat-panel">
+            <!-- Analysis Container (Верхний чат) -->
+            <div class="analysis-container" id="analysisContainer">
+                <div class="analysis-header">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span>📊</span>
+                        <span>Анализ и контрольные точки</span>
+                    </div>
+                    <div class="toggle-container">
+                        <label for="toggleAnalysis">Показать ИИ комментарии</label>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="toggleAnalysis" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <div class="analysis-messages" id="analysisMessagesContainer">
+                    <!-- Анализы и контрольные точки будут здесь -->
+                </div>
+            </div>
+
+            <!-- Chat Container (Нижний чат) -->
+            <div class="chat-container" id="chatContainer">
+                <div class="chat-header">
+                    <span>🤖</span>
+                    <span>Диалог с интервьюером</span>
+                </div>
+                <div class="messages-container" id="messagesContainer">
+                    <!-- Сообщения диалога будут здесь -->
+                </div>
+                <div class="chat-controls">
+                    <div class="chat-input-container">
+                        <textarea class="chat-input" id="chatInput" placeholder="Введите ваш вопрос или утверждение..." rows="1"></textarea>
+                        <button class="send-btn" onclick="sendMessage()" id="sendButton">
+                            📤
+                        </button>
+                    </div>
+                    <div class="chat-actions">
+                        <button class="action-btn primary" onclick="startInterview()" id="startButton">
+                            🚀 Начать собеседование
+                        </button>
+                        <button class="action-btn warning" onclick="requestHint()" id="hintButton" disabled>
+                            💡 Подсказка
+                            <div class="hint-indicator" id="normalHintIndicator">
+                                <div class="hint-dot active"></div>
+                                <div class="hint-dot active"></div>
+                                <div class="hint-dot active"></div>
+                                <div class="hint-dot active"></div>
+                                <div class="hint-dot active"></div>
+                                <div class="hint-dot active"></div>
+                                <div class="hint-dot active"></div>
+                                <div class="hint-dot active"></div>
+                                <div class="hint-dot active"></div>
+                            </div>
+                        </button>
+                        <button class="action-btn danger" onclick="requestObviousHint()" id="obviousHintButton" disabled>
+                            🔴 Очевидная подсказка
+                            <div class="hint-indicator" id="obviousHintIndicator">
+                                <div class="hint-dot active"></div>
+                                <div class="hint-dot active"></div>
+                                <div class="hint-dot active"></div>
+                            </div>
+                        </button>
+                        <button class="action-btn success" onclick="showCompleteTaskConfirm()" id="completeTaskButton" disabled>
+                            ✅ Завершить задачу
+                        </button>
+                        <button class="action-btn" onclick="completeInterview()" id="completeInterviewButton" disabled>
+                            🎓 Завершить собеседование
+                        </button>
+                        <button class="action-btn" onclick="forceSaveCode()" id="saveButton">
+                            💾 Сохранить код
+                        </button>
+                        <button class="action-btn" onclick="exportReport()" id="exportButton">
+                            📄 Экспорт отчета
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно подтверждения завершения задачи -->
+    <div class="confirm-modal" id="confirmModal">
+        <div class="confirm-content">
+            <div class="confirm-header">
+                <h3>✅ Подтверждение завершения задачи</h3>
+                <button class="close-btn" onclick="closeConfirmModal()">×</button>
+            </div>
+            <div class="confirm-text" id="confirmText">
+                Вы уверены, что хотите завершить текущую задачу?<br><br>
+                Убедитесь, что ваш код готов и вы согласны с результатом.<br>
+                После подтверждения задача будет считаться завершенной.
+            </div>
+            <div class="confirm-buttons">
+                <button class="action-btn" onclick="closeConfirmModal()">Отмена</button>
+                <button class="action-btn success" onclick="completeTask()">Да, завершить задачу</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно экспорта -->
+    <div class="export-modal" id="exportModal">
+        <div class="export-content">
+            <div class="export-header">
+                <h3>📊 Анализ собеседования</h3>
+                <button class="close-btn" onclick="closeExportModal()">×</button>
+            </div>
+            <div id="exportData">
+                <!-- Данные экспорта будут здесь -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentSessionId = 'interview_session_' + Date.now();
+        let editor = null;
+        let isInterviewActive = false;
+        let currentProgress = 0;
+        let saveTimeout;
+        let remainingNormalHints = 9;
+        let remainingObviousHints = 3;
+        let isEditorInitialized = false;
+        let currentTask = null;
+        let securityViolations = 0;
+        let lastPasteTime = 0;
+        let allowedClipboardSource = null;
+
+        // Security monitoring
+        let devToolsOpen = false;
+        let tabHidden = false;
+        let extensionsDetected = false;
+
+        // Initialize Monaco Editor
+        function initializeEditor() {
+            if (isEditorInitialized) {
+                console.log('Editor already initialized');
+                return;
+            }
+
+            require.config({
+                paths: {
+                    'vs': 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs'
+                }
+            });
+
+            require(['vs/editor/editor.main'], function() {
+                if (editor) {
+                    console.log('Editor already exists');
+                    return;
+                }
+
+                try {
+                    editor = monaco.editor.create(document.getElementById('editor'), {
+                        value: `# Правила собеседования:\n` +
+                               `# 1. Начните с кнопки "Начать собеседование"\n` +
+                               `# 2. После начала собеседования напишите решение задачи\n` +
+                               `# 3. Используйте подсказки при необходимости\n` +
+                               `# 4. Завершите задачу, когда решение будет готово\n\n` +
+                               `# Нажмите "Начать собеседование" для старта`,
+                        language: 'python',
+                        theme: 'vs-dark',
+                        fontSize: 14,
+                        minimap: { enabled: true },
+                        scrollBeyondLastLine: false,
+                        automaticLayout: true,
+                        wordWrap: 'on',
+                        lineNumbers: 'on'
+                    });
+
+                    isEditorInitialized = true;
+                    console.log('Monaco Editor initialized successfully');
+
+                    // Initialize security monitoring
+                    initializeSecurityMonitoring();
+
+                } catch (error) {
+                    console.error('Error initializing Monaco Editor:', error);
+                }
+            });
+        }
+
+        // Initialize security monitoring
+        function initializeSecurityMonitoring() {
+            // Monitor paste events
+            document.addEventListener('paste', handlePasteEvent);
+            
+            // Monitor copy events
+            document.addEventListener('copy', handleCopyEvent);
+            
+            // Monitor tab visibility
+            document.addEventListener('visibilitychange', handleVisibilityChange);
+            
+            // Monitor focus events
+            window.addEventListener('focus', handleWindowFocus);
+            window.addEventListener('blur', handleWindowBlur);
+            
+            // Monitor keyboard shortcuts for DevTools
+            document.addEventListener('keydown', handleKeyDown);
+            
+            // Detect browser extensions
+            detectBrowserExtensions();
+            
+            console.log('🔒 Security monitoring initialized');
+        }
+
+        // Handle paste events
+        function handlePasteEvent(event) {
+            if (!isInterviewActive) return;
+            
+            const now = Date.now();
+            const timeSinceLastPaste = now - lastPasteTime;
+            
+            // Allow rapid paste within the same context (user editing)
+            if (timeSinceLastPaste < 1000 && allowedClipboardSource === 'internal') {
+                return;
+            }
+            
+            // Check if paste is from external source
+            const isExternalPaste = detectExternalPaste(event);
+            
+            if (isExternalPaste) {
+                event.preventDefault();
+                handleSecurityViolation('external_paste', 'Попытка вставить внешний контент');
+                return;
+            }
+            
+            // Mark this as internal paste for next check
+            allowedClipboardSource = 'internal';
+            lastPasteTime = now;
+        }
+
+        // Handle copy events
+        function handleCopyEvent(event) {
+            // Always allow copying within the application
+            allowedClipboardSource = 'internal';
+        }
+
+        // Detect external paste
+        function detectExternalPaste(event) {
+            const activeElement = document.activeElement;
+            const isInEditor = activeElement.closest('#editor');
+            const isInChat = activeElement === document.getElementById('chatInput');
+            
+            // If not in editor or chat, allow paste (might be system operations)
+            if (!isInEditor && !isInChat) {
+                return false;
+            }
+            
+            // Check clipboard data for suspicious content
+            const clipboardData = event.clipboardData;
+            if (clipboardData) {
+                const text = clipboardData.getData('text/plain');
+                
+                // Check for large code blocks (likely copied from external source)
+                if (text && text.split('\n').length > 10) {
+                    return true;
+                }
+                
+                // Check for common external code patterns
+                const externalPatterns = [
+                    /def\s+\w+\(.*\):/,
+                    /class\s+\w+/,
+                    /import\s+\w+/,
+                    /from\s+\w+/,
+                    /print\(.*\)/,
+                    /return\s+/,
+                    /#.*github/i,
+                    /#.*stackoverflow/i
+                ];
+                
+                for (const pattern of externalPatterns) {
+                    if (pattern.test(text)) {
+                        return true;
+                    }
+                }
+            }
+            
+            return false;
+        }
+
+        // Handle visibility change (tab switching)
+        function handleVisibilityChange() {
+            if (!isInterviewActive) return;
+            
+            if (document.hidden) {
+                tabHidden = true;
+                handleSecurityViolation('tab_switch', 'Переключение на другую вкладку');
+            } else {
+                tabHidden = false;
+                updateSecurityStatus();
+            }
+        }
+
+        // Handle window focus
+        function handleWindowFocus() {
+            // Reset security status when window gains focus
+            updateSecurityStatus();
+        }
+
+        // Handle window blur
+        function handleWindowBlur() {
+            if (!isInterviewActive) return;
+            
+            // Could indicate switching to another application
+            setTimeout(() => {
+                if (!document.hasFocus()) {
+                    handleSecurityViolation('window_switch', 'Переключение на другое приложение');
+                }
+            }, 1000);
+        }
+
+        // Handle key down (DevTools detection)
+        function handleKeyDown(event) {
+            // Detect F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+U
+            if (event.key === 'F12' || 
+                (event.ctrlKey && event.shiftKey && (event.key === 'I' || event.key === 'i')) ||
+                (event.ctrlKey && event.shiftKey && (event.key === 'J' || event.key === 'j')) ||
+                (event.ctrlKey && event.key === 'U') || (event.ctrlKey && event.key === 'u')) {
+                event.preventDefault();
+                handleSecurityViolation('devtools_shortcut', 'Попытка открыть инструменты разработчика');
+            }
+        }
+
+        // Detect browser extensions
+        function detectBrowserExtensions() {
+            // Check for common programming help extensions
+            const extensionTests = [
+                {
+                    name: 'GitHub Copilot',
+                    test: () => window.copilot !== undefined
+                },
+                {
+                    name: 'TabNine',
+                    test: () => window.tabnine !== undefined
+                },
+                {
+                    name: 'CodeGPT',
+                    test: () => window.codegpt !== undefined
+                }
+            ];
+            
+            let detectedExtensions = [];
+            
+            for (const ext of extensionTests) {
+                try {
+                    if (ext.test()) {
+                        detectedExtensions.push(ext.name);
+                    }
+                } catch (e) {
+                    // Extension detection might fail due to security restrictions
+                }
+            }
+            
+            // Check for Chrome devtools extensions
+            if (typeof chrome !== 'undefined' && chrome.runtime) {
+                // This is a basic check - actual extension detection is more complex
+                detectedExtensions.push('Chrome Extensions Active');
+            }
+            
+            if (detectedExtensions.length > 0) {
+                extensionsDetected = true;
+                handleSecurityViolation('extensions_detected', `Обнаружены расширения: ${detectedExtensions.join(', ')}`);
+            }
+        }
+
+        // Handle security violations
+        function handleSecurityViolation(type, message) {
+            securityViolations++;
+            
+            // Show security overlay for serious violations
+            if (type === 'external_paste') {
+                showSecurityOverlay();
+            }
+            
+            // Show toast notification
+            showToast(message, 'error');
+            
+            // Add security message to analysis
+            addAnalysisMessage(`⚠️ ${message}`, 'security-message');
+            
+            // Add security message to chat
+            addMessage(`🔒 Система безопасности: ${message}`, 'security-message');
+            
+            // Log to server
+            logSecurityEvent(type, message);
+            
+            // Update security status
+            updateSecurityStatus();
+            
+            console.warn(`🔒 Security violation (${type}): ${message}`);
+        }
+
+        // Show security overlay
+        function showSecurityOverlay() {
+            const overlay = document.getElementById('securityOverlay');
+            overlay.style.display = 'flex';
+            
+            setTimeout(() => {
+                overlay.style.display = 'none';
+            }, 3000);
+        }
+
+        // Show toast notification
+        function showToast(message, type = 'info') {
+            const toastContainer = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            
+            toastContainer.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 5000);
+        }
+
+        // Update security status
+        function updateSecurityStatus() {
+            const statusElement = document.getElementById('securityStatus');
+            
+            if (securityViolations === 0) {
+                statusElement.className = 'security-status safe';
+                statusElement.innerHTML = '🔒 Безопасный режим';
+            } else if (securityViolations <= 2) {
+                statusElement.className = 'security-status warning';
+                statusElement.innerHTML = '⚠️ Нарушения: ' + securityViolations;
+            } else {
+                statusElement.className = 'security-status danger';
+                statusElement.innerHTML = '🚨 Нарушения: ' + securityViolations;
+            }
+        }
+
+        // Log security event to server
+        async function logSecurityEvent(type, message) {
+            try {
+                await fetch('http://localhost:5000/api/log_security_event', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        session_id: currentSessionId,
+                        event_type: type,
+                        message: message,
+                        timestamp: new Date().toISOString(),
+                        violations_count: securityViolations
+                    })
+                });
+            } catch (error) {
+                console.error('Error logging security event:', error);
+            }
+        }
+
+        // Initialize chat
+        function initializeChat() {
+            addMessage('🤖 Добро пожаловать в систему автоматизированного технического собеседования!', 'system');
+            addMessage('🔒 <strong>Улучшенный режим активирован</strong>', 'info-message');
+            addMessage('🛡️ <strong>Система безопасности включена</strong>', 'info-message');
+            addMessage('📝 <strong>Новые возможности системы:</strong>', 'system');
+            addMessage('• 💡 <strong>Обычные подсказки</strong>: 9 попыток', 'system');
+            addMessage('• 🔴 <strong>Очевидные подсказки</strong>: 3 попытки', 'system');
+            addMessage('• 📊 <strong>Контрольные точки</strong>: автоопределение сложности, структур данных', 'system');
+            addMessage('• 📈 <strong>График прогресса</strong>: автоматическая генерация при экспорте', 'system');
+            addMessage('• 🎯 <strong>Умный анализ</strong>: учет контекста подсказок в анализе', 'system');
+            addMessage('• 🛡️ <strong>Защита от внешнего копирования</strong>: мониторинг безопасности', 'system');
+            addMessage('• 🎯 <strong>НОВОЕ: Проверка синтаксиса и балльная оценка (20 баллов)</strong>', 'system');
+            addMessage('• ✅ <strong>НОВОЕ: Рекомендация следующего задания при балле ≥15</strong>', 'system');
+            addMessage('<br>Нажмите "Начать собеседование" чтобы начать.', 'system');
+
+            // Добавляем начальное сообщение в анализ
+            addAnalysisMessage('📊 Система анализа готова. Здесь будут отображаться анализы изменений кода и контрольные точки.', 'system');
+            addAnalysisMessage('🛡️ Система безопасности активирована. Мониторинг внешнего копирования и расширений браузера.', 'system');
+            addAnalysisMessage('🎯 <strong>НОВАЯ ФУНКЦИЯ:</strong> Проверка синтаксиса и балльная оценка при завершении задачи', 'system');
+
+            checkServerStatus();
+            updateUIState();
+            updateHintIndicators();
+
+            // Инициализируем редактор
+            initializeEditor();
+
+            // Инициализируем переключатель анализа
+            initializeAnalysisToggle();
+
+            // Инициализируем кнопку задачи
+            initializeTaskButton();
+        }
+
+        // Initialize analysis toggle
+        function initializeAnalysisToggle() {
+            const toggle = document.getElementById('toggleAnalysis');
+            const analysisContainer = document.getElementById('analysisContainer');
+            const chatContainer = document.getElementById('chatContainer');
+
+            toggle.addEventListener('change', function() {
+                if (this.checked) {
+                    analysisContainer.classList.remove('hidden');
+                    chatContainer.classList.remove('full-height');
+                } else {
+                    analysisContainer.classList.add('hidden');
+                    chatContainer.classList.add('full-height');
+                }
+            });
+        }
+
+        // Initialize task button
+        function initializeTaskButton() {
+            const taskButton = document.getElementById('taskButton');
+            const taskDisplay = document.getElementById('taskDisplay');
+
+            taskButton.addEventListener('mouseenter', function() {
+                if (currentTask) {
+                    taskDisplay.classList.add('active');
+                }
+            });
+
+            taskButton.addEventListener('mouseleave', function() {
+                taskDisplay.classList.remove('active');
+            });
+        }
+
+        // Update hint indicators
+        function updateHintIndicators() {
+            const normalHintIndicator = document.getElementById('normalHintIndicator');
+            const obviousHintIndicator = document.getElementById('obviousHintIndicator');
+
+            // Обновляем индикаторы обычных подсказок
+            const normalDots = normalHintIndicator.querySelectorAll('.hint-dot');
+            normalDots.forEach((dot, index) => {
+                if (index < remainingNormalHints) {
+                    dot.classList.add('active');
+                    dot.classList.remove('used');
+                } else {
+                    dot.classList.remove('active');
+                    dot.classList.add('used');
+                }
+            });
+
+            // Обновляем индикаторы очевидных подсказок
+            const obviousDots = obviousHintIndicator.querySelectorAll('.hint-dot');
+            obviousDots.forEach((dot, index) => {
+                if (index < remainingObviousHints) {
+                    dot.classList.add('active');
+                    dot.classList.remove('used');
+                } else {
+                    dot.classList.remove('active');
+                    dot.classList.add('used');
+                }
+            });
+        }
+
+        // Start interview
+        async function startInterview() {
+            const startButton = document.getElementById('startButton');
+            startButton.disabled = true;
+            startButton.textContent = '⏳ Запуск...';
+
+            try {
+                const response = await fetch('http://localhost:5000/api/start_interview', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_id: currentSessionId })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    isInterviewActive = true;
+                    currentProgress = 0;
+                    updateProgress(0);
+
+                    // Сохраняем задачу
+                    currentTask = data.task;
+
+                    // ОЧИЩАЕМ редактор полностью
+                    editor.setValue('');
+
+                    // Показываем задачу
+                    showTask(data.task.description, data.task.example);
+                    addMessage(`🚀 <strong>Начато собеседование</strong>`, 'success');
+                    addMessage(`📋 <strong>Задача:</strong> ${data.task.description}`, 'system');
+                    addMessage(`📝 <strong>Пример:</strong> ${data.task.example}`, 'system');
+                    addMessage(`💡 <strong>Новые возможности активированы!</strong>`, 'system');
+                    addMessage(`🎯 <strong>Лимиты подсказок:</strong> ${remainingNormalHints} обычных, ${remainingObviousHints} очевидных`, 'system');
+                    addMessage(`📊 <strong>Контрольные точки:</strong> сложность, граничные случаи, структуры данных`, 'system');
+                    addMessage(`📈 <strong>График прогресса:</strong> будет сгенерирован при экспорте отчета`, 'system');
+                    addMessage(`🛡️ <strong>Система безопасности активна:</strong> мониторинг внешнего копирования`, 'system');
+                    addMessage(`🎯 <strong>НОВАЯ ФУНКЦИЯ:</strong> Проверка синтаксиса и балльная оценка при завершении`, 'system');
+
+                    // Добавляем информацию в анализ
+                    addAnalysisMessage(`🎯 <strong>Начало собеседования</strong>`, 'system');
+                    addAnalysisMessage(`📋 <strong>Задача:</strong> ${data.task.description}`, 'system');
+                    addAnalysisMessage(`⏰ <strong>Система анализа активирована</strong>. Контрольные точки будут отображаться здесь.`, 'system');
+                    addAnalysisMessage(`🛡️ <strong>Система безопасности запущена</strong>. Все нарушения будут зафиксированы.`, 'system');
+                    addAnalysisMessage(`🎯 <strong>НОВАЯ ФУНКЦИЯ:</strong> При завершении задачи будет проведена проверка синтаксиса и балльная оценка.`, 'system');
+
+                    // Показываем кнопку задачи
+                    document.getElementById('taskButton').style.display = 'block';
+
+                    // Настраиваем отслеживание изменений кода
+                    setupCodeChangeTracking();
+
+                    // ПРИНУДИТЕЛЬНО СОХРАНЯЕМ НАЧАЛЬНЫЙ КОД (пустой)
+                    const initialCode = editor.getValue();
+                    await saveCodeToServer(initialCode, true);
+
+                    updateUIState();
+
+                } else {
+                    addMessage(`❌ Ошибка: ${data.error}`, 'error');
+                    startButton.disabled = false;
+                    startButton.textContent = '🚀 Начать собеседование';
+                }
+            } catch (error) {
+                addMessage('❌ Ошибка соединения с сервером', 'error');
+                startButton.disabled = false;
+                startButton.textContent = '🚀 Начать собеседование';
+            }
+        }
+
+        // Show task
+        function showTask(description, example) {
+            const taskDisplay = document.getElementById('taskDisplay');
+            const taskTitle = document.getElementById('taskTitle');
+            const taskDescription = document.getElementById('taskDescription');
+            const taskExample = document.getElementById('taskExample');
+
+            taskTitle.textContent = 'Задача собеседования: Two Sum';
+            taskDescription.textContent = description;
+            taskExample.textContent = example;
+
+            taskDisplay.classList.add('active');
+
+            // Автоматически скрываем через 10 секунд
+            setTimeout(() => {
+                taskDisplay.classList.remove('active');
+            }, 10000);
+        }
+
+        // Send message
+        async function sendMessage() {
+            const chatInput = document.getElementById('chatInput');
+            const message = chatInput.value.trim();
+
+            if (!message) return;
+
+            // Add user message to UI
+            addMessage(message, 'user');
+            chatInput.value = '';
+
+            // Auto-resize textarea
+            chatInput.style.height = 'auto';
+
+            const sendButton = document.getElementById('sendButton');
+            sendButton.disabled = true;
+            sendButton.textContent = '⏳';
+
+            showTypingIndicator();
+
+            try {
+                const currentCode = editor.getValue();
+
+                const response = await fetch('http://localhost:5000/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        session_id: currentSessionId,
+                        message: message,
+                        code: currentCode
+                    })
+                });
+
+                const data = await response.json();
+                removeTypingIndicator();
+
+                if (data.success) {
+                    if (data.response) {
+                        addMessage(data.response, 'assistant');
+                    }
+                } else {
+                    addMessage(`❌ Ошибка: ${data.error}`, 'error');
+                }
+
+            } catch (error) {
+                removeTypingIndicator();
+                addMessage('❌ Ошибка соединения с сервером', 'error');
+            } finally {
+                sendButton.disabled = false;
+                sendButton.textContent = '📤';
+            }
+        }
+
+        // Request normal hint
+        async function requestHint() {
+            if (!isInterviewActive) {
+                addMessage('❌ Сначала начните собеседование', 'error');
+                return;
+            }
+
+            const hintButton = document.getElementById('hintButton');
+
+            hintButton.disabled = true;
+            hintButton.innerHTML = '⏳ Подсказка <div class="hint-indicator" id="normalHintIndicatorTemp"></div>';
+
+            try {
+                const currentCode = editor.getValue();
+
+                console.log('🔧 DEBUG: Requesting hint with session:', currentSessionId);
+
+                const response = await fetch('http://localhost:5000/api/request_hint', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        session_id: currentSessionId,
+                        code: currentCode
+                    })
+                });
+
+                console.log('🔧 DEBUG: Response status:', response.status);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                console.log('🔧 DEBUG: Response data:', data);
+
+                if (data.success) {
+                    addMessage(`💡 Подсказка: ${data.hint}`, 'hint-message');
+                    remainingNormalHints = data.remaining_normal_hints;
+                    updateHintIndicators();
+
+                    if (remainingNormalHints === 0) {
+                        hintButton.disabled = true;
+                        addMessage('ℹ️ Лимит обычных подсказок исчерпан', 'system');
+                    }
+                } else {
+                    addMessage(`❌ Ошибка сервера: ${data.error}`, 'error');
+                }
+
+            } catch (error) {
+                console.error('🔧 DEBUG: Fetch error:', error);
+                addMessage(`❌ Ошибка соединения: ${error.message}`, 'error');
+            } finally {
+                hintButton.disabled = remainingNormalHints === 0;
+                updateHintIndicators();
+            }
+        }
+
+        // Request obvious hint
+        async function requestObviousHint() {
+            if (!isInterviewActive) {
+                addMessage('❌ Сначала начните собеседование', 'error');
+                return;
+            }
+
+            const obviousHintButton = document.getElementById('obviousHintButton');
+
+            obviousHintButton.disabled = true;
+            obviousHintButton.innerHTML = '⏳ Очевидная подсказка <div class="hint-indicator" id="obviousHintIndicatorTemp"></div>';
+
+            try {
+                const currentCode = editor.getValue();
+
+                const response = await fetch('http://localhost:5000/api/request_obvious_hint', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        session_id: currentSessionId,
+                        code: currentCode
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+
+                if (data.success) {
+                    addMessage(`🔴 Очевидная подсказка: ${data.hint}`, 'obvious-hint-message');
+                    remainingObviousHints = data.remaining_obvious_hints;
+                    updateHintIndicators();
+
+                    if (remainingObviousHints === 0) {
+                        obviousHintButton.disabled = true;
+                        addMessage('ℹ️ Лимит очевидных подсказок исчерпан', 'system');
+                    }
+                } else {
+                    addMessage(`❌ Ошибка: ${data.error}`, 'error');
+                }
+
+            } catch (error) {
+                console.error('Obvious hint error:', error);
+                addMessage(`❌ Ошибка соединения: ${error.message}`, 'error');
+            } finally {
+                obviousHintButton.disabled = remainingObviousHints === 0;
+                updateHintIndicators();
+            }
+        }
+
+        // Show complete task confirmation
+        function showCompleteTaskConfirm() {
+            const modal = document.getElementById('confirmModal');
+            const currentCode = editor.getValue();
+
+            document.getElementById('confirmText').innerHTML = `
+                Вы уверены, что хотите завершить текущую задачу?<br><br>
+                <strong>Ваш текущий код:</strong>
+                <div class="code-block">${currentCode}</div><br>
+                Убедитесь, что ваш код готов и вы согласны с результатом.<br>
+                После подтверждения задача будет считаться завершенной.
+            `;
+
+            modal.style.display = 'flex';
+        }
+
+        // Complete task - ОБНОВЛЕННАЯ ФУНКЦИЯ
+        async function completeTask() {
+            closeConfirmModal();
+
+            const completeTaskButton = document.getElementById('completeTaskButton');
+            completeTaskButton.disabled = true;
+            completeTaskButton.textContent = '⏳';
+
+            try {
+                const currentCode = editor.getValue();
+
+                const response = await fetch('http://localhost:5000/api/complete_task', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        session_id: currentSessionId,
+                        code: currentCode
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    if (data.syntax_error) {
+                        // Показываем сообщение о синтаксической ошибке
+                        addMessage(`❌ ${data.message}`, 'error');
+                        addMessage(`🔍 Ошибка: ${data.error_message}`, 'hint-message');
+                        
+                        if (!data.remaining_attempt) {
+                            addMessage('ℹ️ Это ваша единственная попытка исправить синтаксис', 'system');
+                        }
+                    } else {
+                        // Показываем результаты оценки
+                        showEvaluationResults(data.task_data);
+                    }
+                } else {
+                    addMessage(`❌ Ошибка: ${data.error}`, 'error');
+                }
+
+            } catch (error) {
+                addMessage('❌ Ошибка соединения с сервером', 'error');
+            } finally {
+                completeTaskButton.disabled = false;
+                completeTaskButton.textContent = '✅ Завершить задачу';
+            }
+        }
+
+        // НОВАЯ ФУНКЦИЯ: Показать результаты оценки
+        function showEvaluationResults(taskData) {
+            const evaluation = taskData.evaluation;
+            
+            addMessage('✅ Задача завершена!', 'success');
+            addMessage('📊 Результаты оценки:', 'system');
+            
+            // Показываем баллы
+            addMessage(`🎯 Подсказки: ${evaluation.hints_score}/9 баллов`, 'system');
+            addMessage(`💡 Очевидные подсказки: ${evaluation.obvious_hints_score}/9 баллов`, 'system');
+            addMessage(`⚡ Оптимальность: ${evaluation.optimality_score}/6 баллов`, 'system');
+            addMessage(`🎯 Граничные случаи: ${evaluation.edge_cases_score}/3 балла`, 'system');
+            addMessage(`📝 Синтаксис: ${evaluation.syntax_score}/2 балла`, 'system');
+            addMessage(`🏆 ОБЩИЙ БАЛЛ: ${evaluation.total_score}/20`, 'success');
+            
+            // Показываем обратную связь
+            addMessage(`📝 Обратная связь: ${evaluation.feedback}`, 'system');
+            
+            // Рекомендация по следующему заданию
+            if (evaluation.recommend_next_task) {
+                addMessage('🎉 Отличный результат! Рекомендуем перейти к следующему заданию.', 'success');
+            } else {
+                addMessage('💪 Хорошая работа! Продолжайте совершенствовать свои навыки.', 'system');
+            }
+            
+            // Остальная статистика...
+            addMessage(`⏱️ Время выполнения: ${taskData.completion_time_formatted}`, 'system');
+            addMessage(`💡 Использовано подсказок: ${taskData.hint_requests} обычных, ${taskData.obvious_hint_requests} очевидных`, 'system');
+            addMessage(`🛡️ Нарушений безопасности: ${securityViolations}`, 'system');
+
+            // Добавляем в анализ
+            addAnalysisMessage('✅ <strong>Задача завершена!</strong>', 'success');
+            addAnalysisMessage(`📊 <strong>Финальный прогресс:</strong> ${taskData.final_progress}%`, 'system');
+            addAnalysisMessage(`🏆 <strong>ОБЩИЙ БАЛЛ:</strong> ${evaluation.total_score}/20`, 'system');
+            addAnalysisMessage(`⏱️ <strong>Время выполнения:</strong> ${taskData.completion_time_formatted}`, 'system');
+            addAnalysisMessage(`🛡️ <strong>Нарушений безопасности:</strong> ${securityViolations}`, 'system');
+            
+            if (evaluation.recommend_next_task) {
+                addAnalysisMessage('🎉 <strong>Отличный результат! Рекомендуем следующее задание.</strong>', 'success');
+            }
+        }
+
+        // Complete interview
+        async function completeInterview() {
+            if (!isInterviewActive) {
+                addMessage('❌ Собеседование не активно', 'error');
+                return;
+            }
+
+            const completeInterviewButton = document.getElementById('completeInterviewButton');
+            completeInterviewButton.disabled = true;
+            completeInterviewButton.textContent = '⏳';
+
+            try {
+                const response = await fetch('http://localhost:5000/api/complete_interview', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        session_id: currentSessionId
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    addMessage('🎓 Собеседование завершено!', 'success');
+                    addMessage('📊 Полный анализ собеседования готов для просмотра', 'system');
+                    addMessage(`🛡️ Всего нарушений безопасности: ${securityViolations}`, 'system');
+
+                    // Добавляем в анализ
+                    addAnalysisMessage('🎓 <strong>Собеседование завершено!</strong>', 'success');
+                    addAnalysisMessage('📄 <strong>Полный отчет доступен для экспорта</strong>', 'system');
+                    addAnalysisMessage(`🛡️ <strong>Нарушений безопасности:</strong> ${securityViolations}`, 'system');
+
+                    // Показываем модальное окно с экспортом
+                    showExportModal(data.export);
+
+                    isInterviewActive = false;
+                    updateUIState();
+                } else {
+                    addMessage(`❌ Ошибка: ${data.error}`, 'error');
+                }
+
+            } catch (error) {
+                addMessage('❌ Ошибка соединения с сервером', 'error');
+            } finally {
+                completeInterviewButton.disabled = false;
+                completeInterviewButton.textContent = '🎓 Завершить собеседование';
+            }
+        }
+
+        // Force save code
+        async function forceSaveCode() {
+            if (!isInterviewActive) {
+                addMessage('❌ Сначала начните собеседование', 'error');
+                return;
+            }
+
+            const saveButton = document.getElementById('saveButton');
+            saveButton.disabled = true;
+            saveButton.textContent = '⏳';
+
+            try {
+                const currentCode = editor.getValue();
+                await saveCodeToServer(currentCode, true);
+                addMessage('💾 Код вручную сохранен для анализа', 'system');
+            } catch (error) {
+                addMessage('❌ Ошибка сохранения кода', 'error');
+            } finally {
+                saveButton.disabled = false;
+                saveButton.textContent = '💾 Сохранить код';
+            }
+        }
+
+        // Save code to server
+        async function saveCodeToServer(code, isManual = false) {
+            if (!isInterviewActive) return;
+
+            try {
+                showSaveIndicator();
+
+                const response = await fetch('http://localhost:5000/api/save_code', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        session_id: currentSessionId,
+                        code: code
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    console.log(`✅ Ответ сервера:`, data);
+
+                    if (data.version_saved) {
+                        console.log(`✅ Версия сохранена. Прогресс: ${data.current_progress}%`);
+                        updateProgress(data.current_progress);
+
+                        // Показываем анализ если он был сгенерирован
+                        if (data.analysis_generated && data.analysis) {
+                            // Определяем класс сообщения в зависимости от контекста подсказки
+                            let messageClass = 'analysis-message';
+                            if (data.hint_context === 'normal') {
+                                messageClass = 'analysis-with-normal-hint';
+                            } else if (data.hint_context === 'obvious') {
+                                messageClass = 'analysis-with-obvious-hint';
+                            }
+
+                            let analysisHTML = data.analysis;
+
+                            // Добавляем информацию о контрольных точках если есть
+                            if (data.checkpoints && data.checkpoints.length > 0) {
+                                analysisHTML += '\n\n<div class="checkpoint-info">';
+                                analysisHTML += '<strong>🎯 Контрольные точки:</strong><br>';
+                                data.checkpoints.forEach(cp => {
+                                    analysisHTML += `<div class="checkpoint-item">`;
+                                    analysisHTML += `<span class="checkpoint-icon">${getCheckpointIcon(cp.type)}</span>`;
+                                    analysisHTML += `<span>${cp.type}: ${cp.value}</span>`;
+                                    analysisHTML += `</div>`;
+                                });
+                                analysisHTML += '</div>';
+                            }
+
+                            addAnalysisMessage(analysisHTML, messageClass);
+                        }
+
+                        if (!isManual) {
+                            showTemporarySaveIndicator();
+                        }
+                    } else {
+                        console.log(`ℹ️ Изменения недостаточно значительные для сохранения`);
+                    }
+                }
+            } catch (error) {
+                console.error('Ошибка сохранения кода:', error);
+            }
+        }
+
+        // Get checkpoint icon
+        function getCheckpointIcon(checkpointType) {
+            const icons = {
+                'time_complexity': '🕒',
+                'edge_cases': '🎯',
+                'data_structures': '🏗️',
+                'approach': '🔍'
+            };
+            return icons[checkpointType] || '•';
+        }
+
+        // Setup code change tracking
+        function setupCodeChangeTracking() {
+            let lastSavedCode = editor.getValue();
+
+            editor.onDidChangeModelContent(() => {
+                clearTimeout(saveTimeout);
+                saveTimeout = setTimeout(() => {
+                    const currentCode = editor.getValue();
+
+                    // Сохраняем только если код действительно изменился
+                    if (currentCode !== lastSavedCode) {
+                        saveCodeToServer(currentCode);
+                        lastSavedCode = currentCode;
+                    }
+                }, 2000); // Сохраняем через 2 секунды бездействия
+            });
+        }
+
+        // Update progress display
+        function updateProgress(progress) {
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+
+            progressFill.style.width = `${progress}%`;
+            progressText.textContent = `${progress}%`;
+            currentProgress = progress;
+        }
+
+        // Update UI state
+        function updateUIState() {
+            const startButton = document.getElementById('startButton');
+            const hintButton = document.getElementById('hintButton');
+            const obviousHintButton = document.getElementById('obviousHintButton');
+            const completeTaskButton = document.getElementById('completeTaskButton');
+            const completeInterviewButton = document.getElementById('completeInterviewButton');
+            const saveButton = document.getElementById('saveButton');
+            const exportButton = document.getElementById('exportButton');
+
+            if (isInterviewActive) {
+                startButton.disabled = true;
+                hintButton.disabled = remainingNormalHints === 0;
+                obviousHintButton.disabled = remainingObviousHints === 0;
+                completeTaskButton.disabled = false;
+                completeInterviewButton.disabled = false;
+                saveButton.disabled = false;
+                exportButton.disabled = false;
+            } else {
+                startButton.disabled = false;
+                hintButton.disabled = true;
+                obviousHintButton.disabled = true;
+                completeTaskButton.disabled = true;
+                completeInterviewButton.disabled = true;
+                saveButton.disabled = true;
+                exportButton.disabled = true;
+            }
+        }
+
+        // Add message to analysis container
+        function addAnalysisMessage(text, type) {
+            const container = document.getElementById('analysisMessagesContainer');
+            const message = document.createElement('div');
+            message.className = `message ${type}-message`;
+
+            // Форматируем текст
+            let formattedText = text;
+            formattedText = formattedText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            formattedText = formattedText.replace(/```python\n([\s\S]*?)```/g, '<div class="code-block">$1</div>');
+            formattedText = formattedText.replace(/`([^`]+)`/g, '<code>$1</code>');
+            formattedText = formattedText.replace(/\n/g, '<br>');
+
+            message.innerHTML = formattedText;
+            container.appendChild(message);
+            scrollAnalysisToBottom(container);
+        }
+
+        // Add message to chat container
+        function addMessage(text, type) {
+            const container = document.getElementById('messagesContainer');
+            const message = document.createElement('div');
+            message.className = `message ${type}-message`;
+
+            // Форматируем текст
+            let formattedText = text;
+            formattedText = formattedText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            formattedText = formattedText.replace(/```python\n([\s\S]*?)```/g, '<div class="code-block">$1</div>');
+            formattedText = formattedText.replace(/`([^`]+)`/g, '<code>$1</code>');
+            formattedText = formattedText.replace(/\n/g, '<br>');
+
+            message.innerHTML = formattedText;
+            container.appendChild(message);
+            scrollToBottom(container);
+        }
+
+        // Export report
+        async function exportReport() {
+            try {
+                const response = await fetch('http://localhost:5000/api/export_report', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_id: currentSessionId })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Если есть график, показываем его в модальном окне
+                    if (data.chart_image) {
+                        showExportModalWithChart(data.report, data.chart_image);
+                    } else {
+                        // Показываем обычное модальное окно
+                        showExportModal(data.report);
+                    }
+
+                    // Создаем и скачиваем файл
+                    const blob = new Blob([data.report], { type: 'text/plain;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = data.filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+
+                    addMessage('📄 Отчет успешно экспортирован с графиком прогресса', 'success');
+                } else {
+                    addMessage(`❌ Ошибка экспорта: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                addMessage('❌ Ошибка экспорта отчета', 'error');
+            }
+        }
+
+        // Show export modal with chart
+        function showExportModalWithChart(report, chartImage) {
+            const modal = document.getElementById('exportModal');
+            const exportContent = document.getElementById('exportData');
+
+            exportContent.innerHTML = `
+                <div style="text-align: center;">
+                    <h4>📈 График прогресса</h4>
+                    <div class="chart-container">
+                        <img src="${chartImage}" class="chart-image" alt="График прогресса">
+                    </div>
+                    <p><em>График также сохранен в текстовом отчете</em></p>
+                </div>
+                <div style="margin-top: 20px;">
+                    <h4>📋 Статистика собеседования</h4>
+                    <div class="code-block" style="max-height: 200px; overflow-y: auto;">
+                        ${report.replace(/\n/g, '<br>')}
+                    </div>
+                </div>
+            `;
+
+            modal.style.display = 'flex';
+        }
+
+        // Show export modal without chart
+        function showExportModal(report) {
+            const modal = document.getElementById('exportModal');
+            const exportContent = document.getElementById('exportData');
+
+            exportContent.innerHTML = `
+                <div style="margin-top: 20px;">
+                    <h4>📋 Статистика собеседования</h4>
+                    <div class="code-block" style="max-height: 400px; overflow-y: auto;">
+                        ${report.replace(/\n/g, '<br>')}
+                    </div>
+                </div>
+            `;
+
+            modal.style.display = 'flex';
+        }
+
+        // Close export modal
+        function closeExportModal() {
+            const modal = document.getElementById('exportModal');
+            modal.style.display = 'none';
+        }
+
+        // Close confirm modal
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            modal.style.display = 'none';
+        }
+
+        // Check server status
+        async function checkServerStatus() {
+            const statusElement = document.getElementById('status');
+
+            try {
+                const response = await fetch('http://localhost:5000/health');
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (data.status === 'healthy') {
+                    if (data.scibox_api_available) {
+                        statusElement.textContent = `✅ Сервер и AI доступны (${data.model})`;
+                        statusElement.className = 'status online';
+                    } else {
+                        statusElement.textContent = `⚠️ Сервер работает, но AI: ${data.model}`;
+                        statusElement.className = 'status offline';
+                    }
+                } else {
+                    statusElement.textContent = '❌ Проблемы с сервером';
+                    statusElement.className = 'status offline';
+                }
+            } catch (error) {
+                statusElement.textContent = '❌ Сервер недоступен';
+                statusElement.className = 'status offline';
+            }
+        }
+
+        // Utility functions
+        function showTypingIndicator() {
+            const container = document.getElementById('messagesContainer');
+            const indicator = document.createElement('div');
+            indicator.id = 'typingIndicator';
+            indicator.className = 'message assistant-message typing-indicator';
+            indicator.innerHTML = 'AI анализирует сообщение и код <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+            container.appendChild(indicator);
+            scrollToBottom(container);
+        }
+
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            if (indicator) {
+                indicator.remove();
+            }
+        }
+
+        function scrollToBottom(element) {
+            setTimeout(() => {
+                element.scrollTop = element.scrollHeight;
+            }, 100);
+        }
+
+        function scrollAnalysisToBottom(element) {
+            setTimeout(() => {
+                element.scrollTop = element.scrollHeight;
+            }, 100);
+        }
+
+        function showSaveIndicator() {
+            const indicator = document.getElementById('saveIndicator');
+            indicator.classList.add('visible');
+            setTimeout(() => indicator.classList.remove('visible'), 2000);
+        }
+
+        function showTemporarySaveIndicator() {
+            // Можно добавить дополнительную индикацию для автосохранения
+        }
+
+        // Event listeners
+        document.getElementById('chatInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        document.getElementById('chatInput').addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+        });
+
+        // Close modals when clicking outside
+        document.getElementById('exportModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeExportModal();
+            }
+        });
+
+        document.getElementById('confirmModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeConfirmModal();
+            }
+        });
+
+        // Initialize on load
+        window.addEventListener('load', initializeChat);
+    </script>
+</body>
+</html>
